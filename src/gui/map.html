@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Kartenansicht</title>
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: sans-serif;
+            background: #eef3f8;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            background: #eef3f8;
+        }
+        #map-status {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 1000;
+            max-width: 320px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            color: #1f3040;
+            font: 13px sans-serif;
+        }
+        #map-status.error {
+            color: #7a1f1f;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <div id="map-status">Loading map libraries...</div>
+    <script>
+        var map = null;
+        var osmLayer = null;
+        var selectedRects = [];
+        var selectedCells = [];
+        var lastSelectedCell = null;
+
+        function setStatus(message, isError) {
+            var status = document.getElementById('map-status');
+            if (!status) {
+                return;
+            }
+            status.textContent = message;
+            status.classList.toggle('error', !!isError);
+            status.style.display = 'block';
+        }
+
+        function clearStatus() {
+            var status = document.getElementById('map-status');
+            if (!status) {
+                return;
+            }
+            status.style.display = 'none';
+        }
+
+        function loadStylesheet(url) {
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = url;
+            document.head.appendChild(link);
+        }
+
+        function loadScript(url, timeoutMs) {
+            return new Promise(function(resolve, reject) {
+                var script = document.createElement('script');
+                var settled = false;
+                var timer = window.setTimeout(function() {
+                    if (settled) {
+                        return;
+                    }
+                    settled = true;
+                    reject(new Error('Timed out loading ' + url));
+                }, timeoutMs);
+
+                script.src = url;
+                script.onload = function() {
+                    if (settled) {
+                        return;
+                    }
+                    settled = true;
+                    window.clearTimeout(timer);
+                    resolve();
+                };
+                script.onerror = function() {
+                    if (settled) {
+                        return;
+                    }
+                    settled = true;
+                    window.clearTimeout(timer);
+                    reject(new Error('Failed loading ' + url));
+                };
+                document.head.appendChild(script);
+            });
+        }
+
+        function loadMapLibraries() {
+            loadStylesheet('https://unpkg.com/leaflet@1.7.1/dist/leaflet.css');
+            return Promise.all([
+                loadScript('https://unpkg.com/leaflet@1.7.1/dist/leaflet.js', 3000),
+                loadScript('https://cdnjs.cloudflare.com/ajax/libs/proj4js/2.9.0/proj4.js', 3000)
+            ]);
+        }
+
+        window.switchToOSMLayer = function() {
+            if (!map || !osmLayer) {
+                return;
+            }
+            map.addLayer(osmLayer);
+        };
+
+        window.switchToSatelliteLayer = function() {
+            console.warn('Satellite layer is temporarily disabled during diagnostics.');
+        };
+
+        const BAYERN_MIN_LNG = 8.95;
+        const BAYERN_MAX_LNG = 13.84;
+        const BAYERN_MIN_LAT = 47.27;
+        const BAYERN_MAX_LAT = 50.57;
+
+        function isInBavaria(lat, lng) {
+            return (
+                lng >= BAYERN_MIN_LNG && lng <= BAYERN_MAX_LNG &&
+                lat >= BAYERN_MIN_LAT && lat <= BAYERN_MAX_LAT
+            );
+        }
+
+        function utm32ToWgs84(x, y) {
+            var res = proj4('EPSG:25832', 'WGS84', [x, y]);
+            return [res[1], res[0]];
+        }
+
+        function wgs84ToUtm32(lat, lng) {
+            return proj4('WGS84', 'EPSG:25832', [lng, lat]);
+        }
+
+        function drawUTMGrid() {
+            if (!map) {
+                return;
+            }
+            if (window.gridLines) {
+                window.gridLines.forEach(function(line) { map.removeLayer(line); });
+            }
+            window.gridLines = [];
+
+            var minX = 200000.0;
+            var maxX = 900000.0;
+            var minY = 5200000.0;
+            var maxY = 6100000.0;
+
+            var bounds = map.getBounds();
+            var sw = bounds.getSouthWest();
+            var ne = bounds.getNorthEast();
+            var swUtm = wgs84ToUtm32(sw.lat, sw.lng);
+            var neUtm = wgs84ToUtm32(ne.lat, ne.lng);
+
+            var viewMinX = Math.max(minX, Math.floor(Math.min(swUtm[0], neUtm[0]) / 1000) * 1000);
+            var viewMaxX = Math.min(maxX, Math.ceil(Math.max(swUtm[0], neUtm[0]) / 1000) * 1000);
+            var viewMinY = Math.max(minY, Math.floor(Math.min(swUtm[1], neUtm[1]) / 1000) * 1000);
+            var viewMaxY = Math.min(maxY, Math.ceil(Math.max(swUtm[1], neUtm[1]) / 1000) * 1000);
+
+            if (!Number.isFinite(viewMinX) || !Number.isFinite(viewMaxX) ||
+                !Number.isFinite(viewMinY) || !Number.isFinite(viewMaxY)) {
+                return;
+            }
+
+            var xLines = Math.floor((viewMaxX - viewMinX) / 1000) + 1;
+            var yLines = Math.floor((viewMaxY - viewMinY) / 1000) + 1;
+            if (xLines + yLines > 400) {
+                return;
+            }
+
+            for (var x = viewMinX; x <= viewMaxX; x += 1000) {
+                var verticalStart = utm32ToWgs84(x, viewMinY);
+                var verticalEnd = utm32ToWgs84(x, viewMaxY);
+                var verticalLine = L.polyline([verticalStart, verticalEnd], {color: 'red', weight: 1, opacity: 0.7});
+                verticalLine.addTo(map);
+                window.gridLines.push(verticalLine);
+            }
+
+            for (var y = viewMinY; y <= viewMaxY; y += 1000) {
+                var horizontalStart = utm32ToWgs84(viewMinX, y);
+                var horizontalEnd = utm32ToWgs84(viewMaxX, y);
+                var horizontalLine = L.polyline([horizontalStart, horizontalEnd], {color: 'red', weight: 1, opacity: 0.7});
+                horizontalLine.addTo(map);
+                window.gridLines.push(horizontalLine);
+            }
+        }
+
+        function addCell(x0, y0, x1, y1) {
+            if (selectedCells.some(function(cell) { return cell.x0 === x0 && cell.y0 === y0; })) {
+                return;
+            }
+            var sw = utm32ToWgs84(x0, y0);
+            var nw = utm32ToWgs84(x0, y1);
+            var ne = utm32ToWgs84(x1, y1);
+            var se = utm32ToWgs84(x1, y0);
+            var cellId = x0 + '_' + y0;
+            var rect = L.polygon([sw, nw, ne, se, sw], {color: 'blue', weight: 2, fillOpacity: 0.1}).addTo(map);
+            rect.bindTooltip(cellId, {permanent: false, direction: 'center', sticky: true, opacity: 0.9});
+            rect.on('mouseover', function() { rect.openTooltip(); });
+            rect.on('mouseout', function() { rect.closeTooltip(); });
+            selectedRects.push(rect);
+            selectedCells.push({x0: x0, y0: y0, x1: x1, y1: y1, rect: rect});
+        }
+
+        function removeCell(x0, y0) {
+            for (var i = 0; i < selectedCells.length; ++i) {
+                if (selectedCells[i].x0 === x0 && selectedCells[i].y0 === y0) {
+                    map.removeLayer(selectedCells[i].rect);
+                    selectedCells.splice(i, 1);
+                    break;
+                }
+            }
+        }
+
+        function clearSelection() {
+            selectedCells.forEach(function(cell) { map.removeLayer(cell.rect); });
+            selectedCells = [];
+            selectedRects = [];
+        }
+
+        function initializeMap() {
+            if (typeof L === 'undefined' || typeof proj4 === 'undefined') {
+                setStatus('Map libraries are unavailable.', true);
+                return;
+            }
+
+            proj4.defs('EPSG:25832', '+proj=utm +zone=32 +ellps=GRS80 +units=m +no_defs');
+
+            osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap contributors'
+            });
+
+            map = L.map('map', {
+                center: [48.137154, 11.576124],
+                zoom: 10,
+                layers: [osmLayer]
+            });
+
+            map.whenReady(function() {
+                drawUTMGrid();
+                window.setTimeout(function() {
+                    if (map) {
+                        map.invalidateSize();
+                    }
+                }, 0);
+                clearStatus();
+            });
+
+            map.on('moveend', drawUTMGrid);
+            map.on('click', function(e) {
+                var utm = wgs84ToUtm32(e.latlng.lat, e.latlng.lng);
+                var x0 = Math.floor(utm[0] / 1000) * 1000;
+                var y0 = Math.floor(utm[1] / 1000) * 1000;
+                var x1 = x0 + 1000;
+                var y1 = y0 + 1000;
+
+                if (e.originalEvent.ctrlKey || e.originalEvent.metaKey) {
+                    var already = selectedCells.some(function(cell) { return cell.x0 === x0 && cell.y0 === y0; });
+                    if (already) {
+                        removeCell(x0, y0);
+                    } else {
+                        addCell(x0, y0, x1, y1);
+                        lastSelectedCell = {x0: x0, y0: y0};
+                    }
+                } else if (e.originalEvent.shiftKey && lastSelectedCell) {
+                    var xStart = Math.min(lastSelectedCell.x0, x0);
+                    var xEnd = Math.max(lastSelectedCell.x0, x0);
+                    var yStart = Math.min(lastSelectedCell.y0, y0);
+                    var yEnd = Math.max(lastSelectedCell.y0, y0);
+                    for (var xi = xStart; xi <= xEnd; xi += 1000) {
+                        for (var yi = yStart; yi <= yEnd; yi += 1000) {
+                            addCell(xi, yi, xi + 1000, yi + 1000);
+                        }
+                    }
+                } else {
+                    clearSelection();
+                    addCell(x0, y0, x1, y1);
+                    lastSelectedCell = {x0: x0, y0: y0};
+                }
+            });
+        }
+
+        function bootstrapMapPage() {
+            setStatus('Loading map libraries...', false);
+            loadMapLibraries()
+                .then(function() {
+                    initializeMap();
+                })
+                .catch(function(error) {
+                    console.error('Map bootstrap failed:', error);
+                    setStatus('Map could not be loaded. ' + error.message, true);
+                });
+        }
+
+        document.addEventListener('DOMContentLoaded', bootstrapMapPage);
+
+        function downloadSelectedCells() {
+            console.warn('Cell download via JavaScript bridge is currently disabled.');
+        }
+    </script>
+</body>
+</html>

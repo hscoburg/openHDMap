@@ -1,0 +1,5 @@
+{
+  "IID": "openHDMap.ExportPlugin",
+  "className": "PoinCloudExportPlugin",
+  "version": "1.0"
+}

@@ -1,0 +1,5 @@
+{
+  "IID": "openHDMap.ExportPlugin",
+  "className": "MeshExportPlugin",
+  "version": "1.0"
+}

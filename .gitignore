@@ -1,0 +1,61 @@
+# Build artefacts
+build/
+build-*/
+dist/
+*.o
+*.obj
+*.so
+*.a
+*.dll
+*.exe
+*.out
+*.app
+*.mod
+*.pyc
+*.pyo
+*.pyd
+*.class
+*.log
+
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Qt Creator
+*.pro.user
+*.qbs.user
+*.pro.user.*
+*.qbs.user.*
+*.autosave
+*.moc
+*.qmlc
+*.jsc
+#*.qrc
+
+# VSCode
+.vscode/
+
+# User-specific
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.venv/
+log/
+
+# Other
+resources/qt.conf
+
+# Ignore generated plugins
+src/plugins/*/*.so
+
+# Ignore test output
+*.gcda
+*.gcno
+*.gcov
+
+# Ignore backup files
+*.bak
+*.tmp

@@ -1,0 +1,43 @@
+FROM ubuntu:22.04
+
+LABEL org.opencontainers.image.title="openHDMap"
+LABEL org.opencontainers.image.description="Docker image for building and running openHDMap"
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y \
+    build-essential cmake git wget curl pkg-config unzip \
+    qtbase5-dev qtbase5-dev-tools qtwebengine5-dev \
+    libx11-xcb1 libxcb1 libxcb-glx0 libxcb-icccm4 libxcb-image0 \
+    libxcb-keysyms1 libxcb-randr0 libxcb-render0 libxcb-render-util0 \
+    libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-util1 libxcb-xfixes0 \
+    libxcb-xinerama0 libxcb-xinput0 libxcb-xkb1 libxkbcommon0 libxkbcommon-x11-0 \
+    libxrender1 libsm6 libice6 libglib2.0-0 \
+    libvtk9-dev libvtk9-qt-dev python3-vtk9 \
+    libgdal-dev libpdal-dev libarmadillo-dev \
+    libmlpack-dev libboost-all-dev \
+    libproj-dev libomp-dev \
+    libopengl-dev libgl1-mesa-dev \
+    xauth x11-apps libgl1-mesa-glx \
+    xvfb mesa-utils dbus-x11 \
+    python3 python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY . /app
+
+# Set Docker-specific vegetation defaults for better compatibility with mlpack 3.4.2
+RUN echo '[vegetation]' > /app/docker_settings.ini && \
+    echo 'dbscan_enabled=true' >> /app/docker_settings.ini && \
+    echo 'dbscan_eps=2.0' >> /app/docker_settings.ini && \
+    echo 'dbscan_min_points=5' >> /app/docker_settings.ini && \
+    echo 'min_returns=2' >> /app/docker_settings.ini && \
+    echo 'max_returns=10' >> /app/docker_settings.ini && \
+    echo 'min_intensity=30' >> /app/docker_settings.ini && \
+    echo 'max_intensity=255' >> /app/docker_settings.ini && \
+    echo 'classification=20,21,22' >> /app/docker_settings.ini
+
+RUN mkdir -p build && cd build && cmake .. && make -j$(nproc)
+
+CMD ["bash", "-c", "cd build && ./openHDMap"]

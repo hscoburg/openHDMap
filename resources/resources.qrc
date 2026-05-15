@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/icons">
+    </qresource>
+    <qresource prefix="/">
+        <file>styles</file>
+    </qresource>
+</RCC>
