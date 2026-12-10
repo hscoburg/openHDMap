@@ -10,7 +10,7 @@ if(COVERAGE)
     endif()
 endif()
 
-project(openHDMap VERSION 0.1)
+project(openHDMap VERSION 0.2)
 
 set(OPENHDMAP_VERSION "${PROJECT_VERSION}")
 

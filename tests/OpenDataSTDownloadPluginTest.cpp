@@ -14,7 +14,7 @@ private slots:
 void OpenDataSTDownloadPluginTest::test_dgmUrl() {
     const QString url = OpenDataST::dgmUrl("681_5779");
     QVERIFY(url.startsWith(OpenDataST::kWcsUrl + "?"));
-    QVERIFY(url.contains("COVERAGEID=Coverage1"));
+    QVERIFY(url.contains("COVERAGEID=ST_DGM1"));
     QVERIFY(url.contains("SUBSET=x(681000,682000)"));
     QVERIFY(url.contains("SUBSET=y(5779000,5780000)"));
     QVERIFY(OpenDataST::dgmUrl("kaputt").isEmpty());

@@ -22,11 +22,13 @@ void IDownloadPlugin::loadCoveredCellsFromJson(const QString& jsonFilePath) {
         qWarning() << "[IDownloadPlugin::loadCoveredCellsFromJson] Konnte Datei nicht öffnen:" << jsonFilePath;
         return;
     }
-    QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-    QJsonObject obj = doc.object();
-    QJsonArray arr = obj["coveredCells"].toArray();
+    loadCoveredCellsFromMetaData(QJsonDocument::fromJson(file.readAll()).object());
+    qDebug() << "[IDownloadPlugin::loadCoveredCellsFromJson]" << jsonFilePath << "- coveredCells geladen:" << coveredCells.size();
+}
+
+void IDownloadPlugin::loadCoveredCellsFromMetaData(const QJsonObject& metaData) {
+    const QJsonArray arr = metaData.value("coveredCells").toArray();
     for (const QJsonValue& v : arr) {
         coveredCells.insert(v.toString());
     }
-    qDebug() << "[IDownloadPlugin::loadCoveredCellsFromJson]" << jsonFilePath << "- coveredCells geladen:" << coveredCells.size();
 }

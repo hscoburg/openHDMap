@@ -12,9 +12,6 @@
 OpenDataBayernDownloadPlugin::OpenDataBayernDownloadPlugin(QObject* parent)
     : IDownloadPlugin(parent)
 {
-    // coveredCells aus JSON laden (generisch)
-    QString jsonPath = QCoreApplication::applicationDirPath() + "/../src/plugins/DownloadPlugin/OpenDataBayernDownloadPlugin.json";
-    loadCoveredCellsFromJson(jsonPath);
 }
 
 OpenDataBayernDownloadPlugin::~OpenDataBayernDownloadPlugin() {

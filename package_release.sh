@@ -20,11 +20,14 @@ cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR"
 cmake --build "$BUILD_DIR" -j"$(nproc)"
 
 rm -rf "$RELEASE_ROOT"
-mkdir -p "$RELEASE_ROOT/plugins"
+mkdir -p "$RELEASE_ROOT/plugins/download" "$RELEASE_ROOT/plugins/export"
 
 cp "$BUILD_DIR/openHDMap" "$RELEASE_ROOT/"
 cp "$BUILD_DIR/map.html" "$RELEASE_ROOT/"
-find "$BUILD_DIR/plugins" -maxdepth 2 -type f -name '*.so*' -exec cp '{}' "$RELEASE_ROOT/plugins/" ';'
+# Die App sucht Plugins in plugins/download und plugins/export.
+for kind in download export; do
+    find "$BUILD_DIR/plugins/$kind" -maxdepth 1 -type f -name '*.so*' -exec cp '{}' "$RELEASE_ROOT/plugins/$kind/" ';'
+done
 cp "$SCRIPT_DIR/README.md" "$RELEASE_ROOT/"
 cp "$SCRIPT_DIR/LICENSE" "$RELEASE_ROOT/"
 cp "$SCRIPT_DIR/THIRD_PARTY_LICENSES.md" "$RELEASE_ROOT/"

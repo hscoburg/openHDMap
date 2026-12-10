@@ -33,12 +33,12 @@ else()
 endif()
 # include(${VTK_USE_FILE})  # entfernt, da veraltet
 
-add_executable(point_utilsTest point_utilsTest.cpp ../../src/core/point_utils.cpp)
+add_executable(point_utilsTest point_utilsTest.cpp ${CMAKE_SOURCE_DIR}/src/core/point_utils.cpp)
 target_link_libraries(point_utilsTest Qt5::Test Qt5::Widgets)
 target_include_directories(point_utilsTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME point_utilsTest COMMAND point_utilsTest)
 
-add_executable(dbscan_utilsTest dbscan_utilsTest.cpp ../../src/core/dbscan_utils.cpp)
+add_executable(dbscan_utilsTest dbscan_utilsTest.cpp ${CMAKE_SOURCE_DIR}/src/core/dbscan_utils.cpp)
 target_link_libraries(dbscan_utilsTest
     Qt5::Test
     Qt5::Widgets
@@ -48,12 +48,12 @@ target_link_libraries(dbscan_utilsTest
 target_include_directories(dbscan_utilsTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${MLPACK_INCLUDE_DIRS})
 add_test(NAME dbscan_utilsTest COMMAND dbscan_utilsTest)
 
-add_executable(mesh_utilsTest mesh_utilsTest.cpp ../../src/core/mesh_utils.cpp ../src/utils/SettingsDefaults.cpp)
+add_executable(mesh_utilsTest mesh_utilsTest.cpp ${CMAKE_SOURCE_DIR}/src/core/mesh_utils.cpp ${CMAKE_SOURCE_DIR}/src/utils/SettingsDefaults.cpp)
 target_link_libraries(mesh_utilsTest Qt5::Test Qt5::Widgets ${VTK_LIBRARIES})
 target_include_directories(mesh_utilsTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS})
 add_test(NAME mesh_utilsTest COMMAND mesh_utilsTest)
 
-add_executable(parse_functionsTest parse_functionsTest.cpp ../../src/core/parse_functions.cpp ../../src/core/point_utils.cpp ../../src/core/dbscan_utils.cpp ../../src/core/mesh_utils.cpp ../src/utils/SettingsDefaults.cpp)
+add_executable(parse_functionsTest parse_functionsTest.cpp ${CMAKE_SOURCE_DIR}/src/core/parse_functions.cpp ${CMAKE_SOURCE_DIR}/src/core/point_utils.cpp ${CMAKE_SOURCE_DIR}/src/core/dbscan_utils.cpp ${CMAKE_SOURCE_DIR}/src/core/mesh_utils.cpp ${CMAKE_SOURCE_DIR}/src/utils/SettingsDefaults.cpp)
 target_link_libraries(parse_functionsTest
     Qt5::Test
     Qt5::Widgets
@@ -66,7 +66,7 @@ target_link_libraries(parse_functionsTest
 target_include_directories(parse_functionsTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS} ${MLPACK_INCLUDE_DIRS})
 add_test(NAME parse_functionsTest COMMAND parse_functionsTest)
 
-add_executable(OpenDataBayernDownloaderTest OpenDataBayernDownloaderTest.cpp ../../src/plugins/DownloadPlugin/OpenDataBayernDownloader.cpp ../../src/utils/DownloadDialog.cpp)
+add_executable(OpenDataBayernDownloaderTest OpenDataBayernDownloaderTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/OpenDataBayernDownloader.cpp ${CMAKE_SOURCE_DIR}/src/utils/DownloadDialog.cpp)
 target_link_libraries(OpenDataBayernDownloaderTest Qt5::Test Qt5::Widgets Qt5::Network)
 target_include_directories(OpenDataBayernDownloaderTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME OpenDataBayernDownloaderTest COMMAND OpenDataBayernDownloaderTest)
@@ -76,7 +76,7 @@ target_link_libraries(ExportPluginTest Qt5::Test Qt5::Widgets)
 target_include_directories(ExportPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME ExportPluginTest COMMAND ExportPluginTest)
 
-add_executable(MainWindowTest MainWindowTest.cpp ../src/gui/MainWindow.cpp)
+add_executable(MainWindowTest MainWindowTest.cpp ${CMAKE_SOURCE_DIR}/src/gui/MainWindow.cpp)
 target_link_libraries(MainWindowTest PUBLIC Qt5::Test Qt5::Widgets Qt5::Network Qt5::WebEngineWidgets Qt5::WebChannel ${VTK_LIBRARIES} openHDMapLib test_resources)
 target_include_directories(MainWindowTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS})
 add_test(NAME MainWindowTest COMMAND MainWindowTest)
@@ -90,34 +90,37 @@ add_custom_command(TARGET MainWindowTest POST_BUILD
 qt5_add_resources(TEST_RESOURCES ../resources/resources.qrc)
 add_library(test_resources STATIC ${TEST_RESOURCES})
 
-add_executable(MeshWindowTest MeshWindowTest.cpp ../src/gui/MeshWindow.cpp)
+add_executable(MeshWindowTest MeshWindowTest.cpp ${CMAKE_SOURCE_DIR}/src/gui/MeshWindow.cpp)
 target_link_libraries(MeshWindowTest Qt5::Test Qt5::Widgets ${VTK_LIBRARIES})
 target_include_directories(MeshWindowTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS})
 add_test(NAME MeshWindowTest COMMAND MeshWindowTest)
 
-add_executable(UtilsTest UtilsTest.cpp ../src/utils/Bridge.cpp ../src/utils/DownloadDialog.cpp ../src/utils/SettingsDialog.cpp ../src/utils/SettingsDefaults.cpp ../src/utils/ExportDialog.cpp ../src/gui/MeshWindow.cpp)
+add_executable(UtilsTest UtilsTest.cpp ${CMAKE_SOURCE_DIR}/src/utils/Bridge.cpp ${CMAKE_SOURCE_DIR}/src/utils/DownloadDialog.cpp ${CMAKE_SOURCE_DIR}/src/utils/SettingsDialog.cpp ${CMAKE_SOURCE_DIR}/src/utils/SettingsDefaults.cpp ${CMAKE_SOURCE_DIR}/src/utils/ExportDialog.cpp ${CMAKE_SOURCE_DIR}/src/gui/MeshWindow.cpp)
 target_link_libraries(UtilsTest Qt5::Test Qt5::Widgets Qt5::Network ${VTK_LIBRARIES})
 target_include_directories(UtilsTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS})
 add_test(NAME UtilsTest COMMAND UtilsTest)
 
-add_executable(PointCloudExportPluginTest PointCloudExportPluginTest.cpp ../../src/plugins/ExportPlugin/PointCloudExportPlugin.cpp ../src/utils/SettingsDefaults.cpp)
+add_executable(PointCloudExportPluginTest PointCloudExportPluginTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/ExportPlugin/PointCloudExportPlugin.cpp ${CMAKE_SOURCE_DIR}/src/utils/SettingsDefaults.cpp)
 target_link_libraries(PointCloudExportPluginTest Qt5::Test Qt5::Widgets Qt5::Concurrent ${VTK_LIBRARIES})
 target_include_directories(PointCloudExportPluginTest PRIVATE ${CMAKE_BINARY_DIR}/src/plugins/ExportPlugin ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS})
 add_test(NAME PointCloudExportPluginTest COMMAND PointCloudExportPluginTest)
 
-add_executable(MeshExportPluginTest MeshExportPluginTest.cpp ../../src/plugins/ExportPlugin/MeshExportPlugin.cpp)
+add_executable(MeshExportPluginTest MeshExportPluginTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/ExportPlugin/MeshExportPlugin.cpp)
 target_link_libraries(MeshExportPluginTest Qt5::Test Qt5::Widgets ${VTK_LIBRARIES})
 target_include_directories(MeshExportPluginTest PRIVATE ${CMAKE_BINARY_DIR}/src/plugins/ExportPlugin ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS})
 add_test(NAME MeshExportPluginTest COMMAND MeshExportPluginTest)
 
-add_executable(DownloadPluginManagerTest DownloadPluginManagerTest.cpp ../../src/plugins/DownloadPlugin/DownloadPluginManager.cpp)
+add_executable(DownloadPluginManagerTest DownloadPluginManagerTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/DownloadPluginManager.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/IDownloadPlugin.cpp)
 target_link_libraries(DownloadPluginManagerTest Qt5::Test Qt5::Widgets)
 target_include_directories(DownloadPluginManagerTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME DownloadPluginManagerTest COMMAND DownloadPluginManagerTest)
 
-add_executable(IDownloadPluginTest IDownloadPluginTest.cpp ../../src/plugins/DownloadPlugin/IDownloadPlugin.cpp)
+add_executable(IDownloadPluginTest IDownloadPluginTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/IDownloadPlugin.cpp)
 target_link_libraries(IDownloadPluginTest Qt5::Test Qt5::Widgets)
 target_include_directories(IDownloadPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_definitions(IDownloadPluginTest PRIVATE OPENHDMAP_DOWNLOAD_PLUGIN_DIR="${CMAKE_BINARY_DIR}/plugins/download")
+add_dependencies(IDownloadPluginTest OpenDataBayernDownloadPlugin OpenDataNRWDownloadPlugin OpenDataBWDownloadPlugin
+                 OpenDataNIDownloadPlugin OpenDataSHDownloadPlugin OpenDataSTDownloadPlugin)
 add_test(NAME IDownloadPluginTest COMMAND IDownloadPluginTest)
 
 add_executable(IExportPluginTest IExportPluginTest.cpp)
@@ -125,17 +128,17 @@ target_link_libraries(IExportPluginTest Qt5::Test Qt5::Widgets ${VTK_LIBRARIES})
 target_include_directories(IExportPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${VTK_INCLUDE_DIRS})
 add_test(NAME IExportPluginTest COMMAND IExportPluginTest)
 
-add_executable(OpenDataBayernDownloadPluginTest OpenDataBayernDownloadPluginTest.cpp ../../src/plugins/DownloadPlugin/OpenDataBayernDownloadPlugin.cpp ../../src/plugins/DownloadPlugin/OpenDataBayernDownloader.cpp ../../src/plugins/DownloadPlugin/IDownloadPlugin.cpp ../../src/utils/DownloadDialog.cpp)
+add_executable(OpenDataBayernDownloadPluginTest OpenDataBayernDownloadPluginTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/OpenDataBayernDownloadPlugin.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/OpenDataBayernDownloader.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/IDownloadPlugin.cpp ${CMAKE_SOURCE_DIR}/src/utils/DownloadDialog.cpp)
 target_link_libraries(OpenDataBayernDownloadPluginTest Qt5::Test Qt5::Widgets Qt5::Network)
 target_include_directories(OpenDataBayernDownloadPluginTest PRIVATE ${CMAKE_BINARY_DIR}/src/plugins/DownloadPlugin ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin)
 add_test(NAME OpenDataBayernDownloadPluginTest COMMAND OpenDataBayernDownloadPluginTest)
 
-add_executable(OpenDataNRWDownloadPluginTest OpenDataNRWDownloadPluginTest.cpp ../../src/plugins/DownloadPlugin/OpenDataNRWDownloadPlugin.cpp ../../src/plugins/DownloadPlugin/TileFileDownloader.cpp ../../src/plugins/DownloadPlugin/IDownloadPlugin.cpp)
+add_executable(OpenDataNRWDownloadPluginTest OpenDataNRWDownloadPluginTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/OpenDataNRWDownloadPlugin.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/TileFileDownloader.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/IDownloadPlugin.cpp)
 target_link_libraries(OpenDataNRWDownloadPluginTest Qt5::Test Qt5::Widgets Qt5::Network)
 target_include_directories(OpenDataNRWDownloadPluginTest PRIVATE ${CMAKE_BINARY_DIR}/src/plugins/DownloadPlugin ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin)
 add_test(NAME OpenDataNRWDownloadPluginTest COMMAND OpenDataNRWDownloadPluginTest)
 
-add_executable(OpenDataBWDownloadPluginTest OpenDataBWDownloadPluginTest.cpp ../../src/plugins/DownloadPlugin/OpenDataBWArchive.cpp ../../src/plugins/DownloadPlugin/XyzToGeoTiff.cpp)
+add_executable(OpenDataBWDownloadPluginTest OpenDataBWDownloadPluginTest.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/OpenDataBWArchive.cpp ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin/XyzToGeoTiff.cpp)
 target_link_libraries(OpenDataBWDownloadPluginTest Qt5::Test Qt5::Core GDAL::GDAL)
 target_include_directories(OpenDataBWDownloadPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin)
 add_test(NAME OpenDataBWDownloadPluginTest COMMAND OpenDataBWDownloadPluginTest)

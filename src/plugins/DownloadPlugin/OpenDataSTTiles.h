@@ -41,7 +41,7 @@ inline QString dgmUrl(const QString& cell)
     if (!parseCell(cell, &x, &y)) {
         return QString();
     }
-    return kWcsUrl + QStringLiteral("?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Coverage1"
+    return kWcsUrl + QStringLiteral("?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=ST_DGM1"
                                     "&FORMAT=image/tiff&SUBSET=x(%1,%2)&SUBSET=y(%3,%4)")
                          .arg(x * 1000).arg((x + 1) * 1000).arg(y * 1000).arg((y + 1) * 1000);
 }

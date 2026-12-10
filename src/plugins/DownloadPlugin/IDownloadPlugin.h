@@ -3,6 +3,7 @@
 #include <QString>
 #include <QWidget>
 #include <QSet>
+#include <QJsonObject>
 
 class IDownloadPlugin : public QObject {
     Q_OBJECT
@@ -20,6 +21,8 @@ public:
     virtual bool isCellCovered(double lon, double lat) const ;
     // Generische Funktion zum Laden der coveredCells aus einer JSON-Datei
     void loadCoveredCellsFromJson(const QString& jsonFilePath);
+    // coveredCells aus den eingebetteten Plugin-Metadaten (QPluginLoader::metaData()["MetaData"]).
+    void loadCoveredCellsFromMetaData(const QJsonObject& metaData);
 signals:
     void statusMessage(const QString& message);
     void downloadFinished(const QStringList& cellNames, bool success);

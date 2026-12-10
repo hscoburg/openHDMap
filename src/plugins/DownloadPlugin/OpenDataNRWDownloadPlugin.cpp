@@ -11,8 +11,6 @@
 OpenDataNRWDownloadPlugin::OpenDataNRWDownloadPlugin(QObject* parent)
     : IDownloadPlugin(parent), manager(new QNetworkAccessManager(this))
 {
-    const QString jsonPath = QCoreApplication::applicationDirPath() + "/../src/plugins/DownloadPlugin/OpenDataNRWDownloadPlugin.json";
-    loadCoveredCellsFromJson(jsonPath);
 }
 
 OpenDataNRWDownloadPlugin::~OpenDataNRWDownloadPlugin() {

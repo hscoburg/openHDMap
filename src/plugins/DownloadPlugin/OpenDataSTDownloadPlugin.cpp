@@ -130,8 +130,6 @@ bool extractLod2Archive(const QString& zipPath, const QString& glmDir, QStringLi
 OpenDataSTDownloadPlugin::OpenDataSTDownloadPlugin(QObject* parent)
     : IDownloadPlugin(parent), manager(new QNetworkAccessManager(this))
 {
-    const QString jsonPath = QCoreApplication::applicationDirPath() + "/../src/plugins/DownloadPlugin/OpenDataSTDownloadPlugin.json";
-    loadCoveredCellsFromJson(jsonPath);
 }
 
 OpenDataSTDownloadPlugin::~OpenDataSTDownloadPlugin() {

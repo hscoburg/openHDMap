@@ -13,6 +13,7 @@ DownloadPluginManager::DownloadPluginManager(QObject* parent)
         QPluginLoader* loader = new QPluginLoader(absPath);
         QObject* pluginObj = loader->instance();
         if (auto* plugin = qobject_cast<IDownloadPlugin*>(pluginObj)) {
+            plugin->loadCoveredCellsFromMetaData(loader->metaData().value("MetaData").toObject());
             m_plugins.append(plugin);
             m_pluginLoaders.append(loader);
             qDebug() << "Download-Plugin geladen:" << plugin->pluginName();

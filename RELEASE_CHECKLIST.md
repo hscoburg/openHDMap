@@ -22,7 +22,7 @@ Note: the virtual Docker mode is a validation workflow, not the primary interact
 2. Verify that `dist/openHDMap-<version>/` contains:
    - `openHDMap`
    - `map.html`
-   - `plugins/*.so`
+   - `plugins/download/*.so` and `plugins/export/*.so`
    - `README.md`
    - `LICENSE`
    - `THIRD_PARTY_LICENSES.md`

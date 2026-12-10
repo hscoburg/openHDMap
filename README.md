@@ -4,7 +4,7 @@
 
 openHDMap is a Qt-based desktop application for downloading, generating, visualizing, and exporting HD map data. The project combines a native GUI, geospatial processing, and a plugin architecture for download and export workflows.
 
-Current release version: 0.1
+Current release version: 0.2
 
 ## Features
 

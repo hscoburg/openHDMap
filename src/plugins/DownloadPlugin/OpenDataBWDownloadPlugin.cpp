@@ -14,8 +14,6 @@
 OpenDataBWDownloadPlugin::OpenDataBWDownloadPlugin(QObject* parent)
     : IDownloadPlugin(parent), manager(new QNetworkAccessManager(this))
 {
-    const QString jsonPath = QCoreApplication::applicationDirPath() + "/../src/plugins/DownloadPlugin/OpenDataBWDownloadPlugin.json";
-    loadCoveredCellsFromJson(jsonPath);
 }
 
 OpenDataBWDownloadPlugin::~OpenDataBWDownloadPlugin() {

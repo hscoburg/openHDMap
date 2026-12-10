@@ -12,8 +12,6 @@
 OpenDataNIDownloadPlugin::OpenDataNIDownloadPlugin(QObject* parent)
     : IDownloadPlugin(parent), manager(new QNetworkAccessManager(this))
 {
-    const QString jsonPath = QCoreApplication::applicationDirPath() + "/../src/plugins/DownloadPlugin/OpenDataNIDownloadPlugin.json";
-    loadCoveredCellsFromJson(jsonPath);
 }
 
 OpenDataNIDownloadPlugin::~OpenDataNIDownloadPlugin() {
