@@ -130,6 +130,31 @@ target_link_libraries(OpenDataBayernDownloadPluginTest Qt5::Test Qt5::Widgets Qt
 target_include_directories(OpenDataBayernDownloadPluginTest PRIVATE ${CMAKE_BINARY_DIR}/src/plugins/DownloadPlugin ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin)
 add_test(NAME OpenDataBayernDownloadPluginTest COMMAND OpenDataBayernDownloadPluginTest)
 
+add_executable(OpenDataNRWDownloadPluginTest OpenDataNRWDownloadPluginTest.cpp ../../src/plugins/DownloadPlugin/OpenDataNRWDownloadPlugin.cpp ../../src/plugins/DownloadPlugin/TileFileDownloader.cpp ../../src/plugins/DownloadPlugin/IDownloadPlugin.cpp)
+target_link_libraries(OpenDataNRWDownloadPluginTest Qt5::Test Qt5::Widgets Qt5::Network)
+target_include_directories(OpenDataNRWDownloadPluginTest PRIVATE ${CMAKE_BINARY_DIR}/src/plugins/DownloadPlugin ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin)
+add_test(NAME OpenDataNRWDownloadPluginTest COMMAND OpenDataNRWDownloadPluginTest)
+
+add_executable(OpenDataBWDownloadPluginTest OpenDataBWDownloadPluginTest.cpp ../../src/plugins/DownloadPlugin/OpenDataBWArchive.cpp ../../src/plugins/DownloadPlugin/XyzToGeoTiff.cpp)
+target_link_libraries(OpenDataBWDownloadPluginTest Qt5::Test Qt5::Core GDAL::GDAL)
+target_include_directories(OpenDataBWDownloadPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/plugins/DownloadPlugin)
+add_test(NAME OpenDataBWDownloadPluginTest COMMAND OpenDataBWDownloadPluginTest)
+
+add_executable(OpenDataNIDownloadPluginTest OpenDataNIDownloadPluginTest.cpp)
+target_link_libraries(OpenDataNIDownloadPluginTest Qt5::Test Qt5::Core)
+target_include_directories(OpenDataNIDownloadPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME OpenDataNIDownloadPluginTest COMMAND OpenDataNIDownloadPluginTest)
+
+add_executable(OpenDataSHDownloadPluginTest OpenDataSHDownloadPluginTest.cpp)
+target_link_libraries(OpenDataSHDownloadPluginTest Qt5::Test Qt5::Core Qt5::Network)
+target_include_directories(OpenDataSHDownloadPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME OpenDataSHDownloadPluginTest COMMAND OpenDataSHDownloadPluginTest)
+
+add_executable(OpenDataSTDownloadPluginTest OpenDataSTDownloadPluginTest.cpp)
+target_link_libraries(OpenDataSTDownloadPluginTest Qt5::Test Qt5::Core)
+target_include_directories(OpenDataSTDownloadPluginTest PRIVATE ${CMAKE_SOURCE_DIR}/src)
+add_test(NAME OpenDataSTDownloadPluginTest COMMAND OpenDataSTDownloadPluginTest)
+
 # VS Code installed via Snap can inject GTK_PATH pointing at Snap-provided GTK
 # modules. Qt-based tests then load incompatible system libraries and fail before
 # the test code runs, so keep GTK_PATH empty for all CTest invocations.
@@ -149,5 +174,10 @@ set_tests_properties(
     IDownloadPluginTest
     IExportPluginTest
     OpenDataBayernDownloadPluginTest
+    OpenDataNRWDownloadPluginTest
+    OpenDataBWDownloadPluginTest
+    OpenDataNIDownloadPluginTest
+    OpenDataSHDownloadPluginTest
+    OpenDataSTDownloadPluginTest
     PROPERTIES ENVIRONMENT "GTK_PATH="
 )

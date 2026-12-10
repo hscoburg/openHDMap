@@ -3,7 +3,6 @@
 #include <QDebug>
 #include <vtkOBJWriter.h>
 #include <vtkSTLWriter.h>
-#include <vtkPLYWriter.h>
 #include <vtkAppendPolyData.h>
 #include <vtkCleanPolyData.h>
 #include <vtkTriangleFilter.h>
@@ -12,6 +11,84 @@
 #include <QComboBox>
 #include <vtk-9.1/vtkPointData.h>
 #include <vtk-9.1/vtkUnsignedCharArray.h>
+#include "core/layer_type.h"
+#include <vtkCellArray.h>
+#include <vtkIdList.h>
+#include <array>
+#include <charconv>
+#include <fstream>
+#include <vector>
+
+namespace {
+
+// Kürzeste Dezimaldarstellung, die beim Einlesen exakt denselben double ergibt.
+void appendDouble(std::string& line, double value)
+{
+    char buffer[32];
+    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
+    line.append(buffer, result.ptr);
+}
+
+// ASCII-PLY mit double-Koordinaten. vtkPLYWriter (VTK 9.1) schreibt Punkte immer als float32,
+// was bei UTM-Koordinaten (~5,5 Mio. m) nur 0,5 m Auflösung lässt.
+bool writePlyDouble(const QString& fileName, vtkPolyData* mesh, vtkUnsignedCharArray* colors)
+{
+    std::ofstream out(fileName.toStdString(), std::ios::out | std::ios::trunc);
+    if (!out) {
+        return false;
+    }
+    const vtkIdType numPoints = mesh->GetNumberOfPoints();
+    const bool hasColors = colors && colors->GetNumberOfComponents() >= 3 && colors->GetNumberOfTuples() == numPoints;
+    vtkCellArray* polys = mesh->GetPolys();
+    const vtkIdType numFaces = polys ? polys->GetNumberOfCells() : 0;
+
+    out << "ply\nformat ascii 1.0\ncomment openHDMap mesh export, ETRS89/UTM\n";
+    out << "element vertex " << numPoints << "\n";
+    out << "property double x\nproperty double y\nproperty double z\n";
+    if (hasColors) {
+        out << "property uchar red\nproperty uchar green\nproperty uchar blue\n";
+    }
+    out << "element face " << numFaces << "\n";
+    out << "property list uchar int vertex_indices\nend_header\n";
+
+    std::string line;
+    for (vtkIdType i = 0; i < numPoints; ++i) {
+        double p[3];
+        mesh->GetPoint(i, p);
+        line.clear();
+        appendDouble(line, p[0]);
+        line += ' ';
+        appendDouble(line, p[1]);
+        line += ' ';
+        appendDouble(line, p[2]);
+        if (hasColors) {
+            for (int c = 0; c < 3; ++c) {
+                line += ' ';
+                line += std::to_string(static_cast<int>(colors->GetComponent(i, c)));
+            }
+        }
+        line += '\n';
+        out << line;
+    }
+    if (polys) {
+        auto ids = vtkSmartPointer<vtkIdList>::New();
+        polys->InitTraversal();
+        while (polys->GetNextCell(ids)) {
+            line.clear();
+            line += std::to_string(ids->GetNumberOfIds());
+            for (vtkIdType k = 0; k < ids->GetNumberOfIds(); ++k) {
+                line += ' ';
+                line += std::to_string(ids->GetId(k));
+            }
+            line += '\n';
+            out << line;
+        }
+    }
+    out.close();
+    return static_cast<bool>(out);
+}
+
+} // namespace
 
 Q_PLUGIN_METADATA(IID "openHDMap.ExportPlugin" FILE "MeshExportPlugin.json")
 Q_INTERFACES(IExportPlugin)
@@ -111,11 +188,12 @@ bool MeshExportPlugin::exportMesh(const QList<vtkSmartPointer<vtkPolyData>>& mes
                     colorArray = vtkUnsignedCharArray::SafeDownCast(mesh->GetPointData()->GetArray("RGB"));
             }
         }
-        // Standardfarbe je Layer, falls keine Farben vorhanden
+        // Standardfarbe je Ebene, falls keine Farben vorhanden
         std::array<unsigned char, 3> defaultColor = {128,128,128}; // Grau
-        if (li == 0) defaultColor = {100, 200, 100}; // Terrain: grün
-        else if (li == 1) defaultColor = {50, 80, 220}; // Gebäude: blau
-        else if (li == 2) defaultColor = {240, 220, 40}; // Vegetation: gelb
+        const LayerType type = layerTypeForExport(mesh, li);
+        if (type == LayerType::Terrain) defaultColor = {100, 200, 100}; // Terrain: grün
+        else if (type == LayerType::Buildings) defaultColor = {50, 80, 220}; // Gebäude: blau
+        else if (type == LayerType::Vegetation) defaultColor = {240, 220, 40}; // Vegetation: gelb
         for (vtkIdType i = 0; i < npts; ++i) {
             std::array<unsigned char, 3> color = defaultColor;
             if (colorArray && colorArray->GetNumberOfComponents() >= 3 && i < colorArray->GetNumberOfTuples()) {
@@ -134,8 +212,11 @@ bool MeshExportPlugin::exportMesh(const QList<vtkSmartPointer<vtkPolyData>>& mes
         classIdArray->SetNumberOfComponents(1);
         vtkIdType offset = 0;
         for (int li = 0; li < meshes.size(); ++li) {
-            int classId = (li == 0) ? 0 : (li == 1) ? 1 : (li == 2) ? 3 : 255;
             auto mesh = meshes[li];
+            const LayerType type = layerTypeForExport(mesh, li);
+            int classId = (type == LayerType::Terrain) ? 0
+                        : (type == LayerType::Buildings) ? 1
+                        : (type == LayerType::Vegetation) ? 3 : 255;
             vtkIdType npts = mesh->GetNumberOfPoints();
             for (vtkIdType i = 0; i < npts; ++i) {
                 classIdArray->InsertNextValue(classId);
@@ -173,13 +254,11 @@ bool MeshExportPlugin::exportMesh(const QList<vtkSmartPointer<vtkPolyData>>& mes
         writer->Write();
     } else if (format == "PLY") {
         qDebug() << "[MeshExportPlugin::exportMesh] Starte PLY-Export ...";
-        auto writer = vtkSmartPointer<vtkPLYWriter>::New();
-        writer->SetFileName(fileName.toUtf8().constData());
-        writer->SetInputData(triangulatedMesh);
-        writer->SetColorModeToDefault();
-        writer->SetFileTypeToASCII();
-        writer->SetArrayName("Colors");
-        writer->Write();
+        auto* colors = vtkUnsignedCharArray::SafeDownCast(triangulatedMesh->GetPointData()->GetArray("Colors"));
+        if (!writePlyDouble(fileName, triangulatedMesh, colors)) {
+            qWarning() << "[MeshExportPlugin::exportMesh] PLY nicht schreibbar:" << fileName;
+            return false;
+        }
     } else {
         qWarning() << "[MeshExportPlugin::exportMesh] Unbekanntes Mesh-Exportformat:" << format;
         return false;

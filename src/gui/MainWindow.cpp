@@ -82,6 +82,15 @@ QString gmlEvenCoord(const QString& cellName) {
 	return QStringLiteral("%1_%2").arg(x).arg(y);
 }
 
+// CityGML einer Zelle: eigene Datei (1-km-Kacheln, z. B. NRW), sonst die 2-km-Kachel (Bayern).
+QString gmlPathForCell(const QString& cell, const QString& glmFolder) {
+	const QString own = QDir(glmFolder).filePath(cell + ".gml");
+	if (QFile::exists(own)) {
+		return own;
+	}
+	return findGMLFileForCell(gmlEvenCoord(cell), glmFolder);
+}
+
 QString meshTabLabel(const QString& cell) {
 	return QStringLiteral("Mesh %1").arg(cell);
 }
@@ -477,8 +486,7 @@ MainWindow::MainWindow(QWidget *parent)
 				auto finishedCount = std::make_shared<int>(0);
 				const int total = cellNames.size();
 				for (const QString& cell : cellNames) {
-					const QString gmlCell = gmlEvenCoord(cell);
-					const QString gmlPath = findGMLFileForCell(gmlCell, glmFolder);
+					const QString gmlPath = gmlPathForCell(cell, glmFolder);
 					if (!gmlPath.isEmpty()) {
 						loadBuildingsAsync(gmlPath, cell, [this, cell, finishedCount, total](vtkSmartPointer<vtkPolyData> mesh) {
 							if (mesh && mesh->GetNumberOfPoints() > 0) {
@@ -1074,8 +1082,7 @@ void MainWindow::runCreateAllBuildings(const std::shared_ptr<CreateAllRequest>& 
 		}
 		updateCellPlaceholder(request, cell, JobStatus::Running,
 			tr("Creating %1").arg(stageLabel));
-		const QString gmlCell = gmlEvenCoord(cell);
-		const QString gmlPath = findGMLFileForCell(gmlCell, glmFolder);
+		const QString gmlPath = gmlPathForCell(cell, glmFolder);
 		if (gmlPath.isEmpty()) {
 			if (auto req = weakRequest.lock()) {
 				if (!req->finished) {
@@ -1491,7 +1498,21 @@ void MainWindow::loadVegetationAsync(const QString& lazPath, double eps, int min
 			}
 		}, Qt::QueuedConnection);
 
-	workerPool->addVegetationJob(cellName, lazPath, eps, minPoints);
+	// Die Vegetationsklassen der LAZ-Daten unterscheiden sich je Bundesland; das zuständige Plugin kann sie vorgeben.
+	QString classification;
+	const QStringList parts = cellName.split('_');
+	if (parts.size() == 2 && downloadPluginManager) {
+		bool okX = false;
+		bool okY = false;
+		const double x = parts[0].toDouble(&okX);
+		const double y = parts[1].toDouble(&okY);
+		if (okX && okY) {
+			if (IDownloadPlugin* plugin = downloadPluginManager->pluginForCell(x, y)) {
+				classification = plugin->vegetationClassification();
+			}
+		}
+	}
+	workerPool->addVegetationJob(cellName, lazPath, eps, minPoints, classification);
 }
 
 void MainWindow::loadAllLayersAsync(const QString& tiffPath, const QString& gmlPath, const QString& cellName,

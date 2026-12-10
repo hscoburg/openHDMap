@@ -2,6 +2,7 @@
 #include "point_utils.h"
 #include "dbscan_utils.h"
 #include "mesh_utils.h"
+#include "layer_type.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QXmlStreamReader>
@@ -30,6 +31,7 @@
 #include <pdal/filters/DBSCANFilter.hpp>
 #include <gdal_priv.h>
 #include <cpl_conv.h>
+#include <cmath>
 #include <map>
 #include <vector>
 #include <mlpack/methods/dbscan/dbscan.hpp>
@@ -135,7 +137,14 @@ vtkSmartPointer<vtkPolyData> createMeshFromGTiff(const QString& tiffPath)
     double geoTransform[6];
     poDataset->GetGeoTransform(geoTransform);
     auto points = vtkSmartPointer<vtkPoints>::New();
+    // UTM-Koordinaten brauchen double: float32 hat bei 5,5 Mio. m nur 0,5 m Auflösung.
+    points->SetDataTypeToDouble();
     auto polys = vtkSmartPointer<vtkCellArray>::New();
+    // NoData-Pixel (z. B. außerhalb der Landesfläche) erhalten keinen Punkt; Dreiecke an ihnen entfallen.
+    int hasNoData = 0;
+    const double noData = poDataset->GetRasterBand(1)->GetNoDataValue(&hasNoData);
+    const float noDataF = static_cast<float>(noData);
+    std::vector<vtkIdType> pointIds(static_cast<size_t>(xSize) * static_cast<size_t>(ySize), -1);
     for (int y = 0; y < ySize; ++y) {
         const CPLErr readStatus = poDataset->GetRasterBand(1)->RasterIO(
             GF_Read, 0, y, xSize, 1, scanline, xSize, 1, GDT_Float32, 0, 0);
@@ -146,33 +155,40 @@ vtkSmartPointer<vtkPolyData> createMeshFromGTiff(const QString& tiffPath)
             return nullptr;
         }
         for (int x = 0; x < xSize; ++x) {
-            double wx = geoTransform[0] + x * geoTransform[1] + y * geoTransform[2];
-            double wy = geoTransform[3] + x * geoTransform[4] + y * geoTransform[5];
-            double wz = scanline[x];
-            points->InsertNextPoint(wx, wy, wz);
+            const float value = scanline[x];
+            if (std::isnan(value) || (hasNoData && value == noDataF)) {
+                continue;
+            }
+            // Der GDAL-Geotransform bezieht sich auf die Pixelecke, der Hoehenwert auf die Pixelmitte.
+            double wx = geoTransform[0] + (x + 0.5) * geoTransform[1] + (y + 0.5) * geoTransform[2];
+            double wy = geoTransform[3] + (x + 0.5) * geoTransform[4] + (y + 0.5) * geoTransform[5];
+            pointIds[static_cast<size_t>(y) * xSize + x] = points->InsertNextPoint(wx, wy, value);
         }
     }
+    auto addTriangle = [&polys](vtkIdType a, vtkIdType b, vtkIdType c) {
+        if (a < 0 || b < 0 || c < 0) {
+            return;
+        }
+        auto tri = vtkSmartPointer<vtkTriangle>::New();
+        tri->GetPointIds()->SetId(0, a);
+        tri->GetPointIds()->SetId(1, b);
+        tri->GetPointIds()->SetId(2, c);
+        polys->InsertNextCell(tri);
+    };
     for (int y = 0; y < ySize-1; ++y) {
         for (int x = 0; x < xSize-1; ++x) {
-            vtkIdType p0 = y*xSize + x;
-            vtkIdType p1 = y*xSize + (x+1);
-            vtkIdType p2 = (y+1)*xSize + x;
-            vtkIdType p3 = (y+1)*xSize + (x+1);
-            auto tri1 = vtkSmartPointer<vtkTriangle>::New();
-            tri1->GetPointIds()->SetId(0, p0);
-            tri1->GetPointIds()->SetId(1, p1);
-            tri1->GetPointIds()->SetId(2, p2);
-            polys->InsertNextCell(tri1);
-            auto tri2 = vtkSmartPointer<vtkTriangle>::New();
-            tri2->GetPointIds()->SetId(0, p1);
-            tri2->GetPointIds()->SetId(1, p3);
-            tri2->GetPointIds()->SetId(2, p2);
-            polys->InsertNextCell(tri2);
+            const vtkIdType p0 = pointIds[static_cast<size_t>(y) * xSize + x];
+            const vtkIdType p1 = pointIds[static_cast<size_t>(y) * xSize + x + 1];
+            const vtkIdType p2 = pointIds[static_cast<size_t>(y + 1) * xSize + x];
+            const vtkIdType p3 = pointIds[static_cast<size_t>(y + 1) * xSize + x + 1];
+            addTriangle(p0, p1, p2);
+            addTriangle(p1, p3, p2);
         }
     }
     auto polyData = vtkSmartPointer<vtkPolyData>::New();
     polyData->SetPoints(points);
     polyData->SetPolys(polys);
+    setLayerType(polyData, LayerType::Terrain);
     CPLFree(scanline);
     GDALClose(poDataset);
     return polyData;
@@ -235,10 +251,12 @@ vtkSmartPointer<vtkPolyData> createBuildingsMeshFromGML(const QString& gmlPath, 
     auto normals = vtkSmartPointer<vtkPolyDataNormals>::New();
     normals->SetInputData(output);
     normals->Update();
-    return normals->GetOutput();
+    vtkSmartPointer<vtkPolyData> buildings = normals->GetOutput();
+    setLayerType(buildings, LayerType::Buildings);
+    return buildings;
 }
 
-vtkSmartPointer<vtkPolyData> createVegetationPointsFromLAZ(const QString& lazPath)
+vtkSmartPointer<vtkPolyData> createVegetationPointsFromLAZ(const QString& lazPath, const QString& classification)
 {
     pdal::StageFactory factory;
     pdal::Options options;
@@ -267,8 +285,10 @@ vtkSmartPointer<vtkPolyData> createVegetationPointsFromLAZ(const QString& lazPat
                                       SettingsDefaults::Vegetation::minIntensity()).toInt();
     int maxIntensity = settings.value(SettingsDefaults::Keys::VegetationMaxIntensity,
                                       SettingsDefaults::Vegetation::maxIntensity()).toInt();
-    QString classStr = settings.value(SettingsDefaults::Keys::VegetationClassification,
-                                      SettingsDefaults::Vegetation::classification()).toString();
+    const QString classStr = !classification.isEmpty()
+        ? classification
+        : settings.value(SettingsDefaults::Keys::VegetationClassification,
+                         SettingsDefaults::Vegetation::classification()).toString();
     QSet<int> allowedClasses;
     for (const QString& c : classStr.split(',', Qt::SkipEmptyParts)) {
         bool ok = false;
@@ -279,6 +299,7 @@ vtkSmartPointer<vtkPolyData> createVegetationPointsFromLAZ(const QString& lazPat
     }
     const bool filterByClassification = !allowedClasses.isEmpty();
     auto points = vtkSmartPointer<vtkPoints>::New();
+    points->SetDataTypeToDouble(); // UTM-Koordinaten: float32 hätte nur 0,5 m Auflösung
     qDebug() << "Vegetation points loaded:" << view->size();
     if (view->size() == 0) {
         qWarning() << "[Vegetation] LAZ file contained zero points:" << lazPath;
@@ -315,10 +336,13 @@ vtkSmartPointer<vtkPolyData> createVegetationPointsFromLAZ(const QString& lazPat
     auto glyphFilter = vtkSmartPointer<vtkVertexGlyphFilter>::New();
     glyphFilter->SetInputData(polyData);
     glyphFilter->Update();
-    return glyphFilter->GetOutput();
+    vtkSmartPointer<vtkPolyData> vegetation = glyphFilter->GetOutput();
+    setLayerType(vegetation, LayerType::Vegetation);
+    return vegetation;
 }
 
-vtkSmartPointer<vtkPolyData> createSurfaceVegetationPointsFromLAZ(const QString& lazPath, double eps, int minPoints)
+vtkSmartPointer<vtkPolyData> createSurfaceVegetationPointsFromLAZ(const QString& lazPath, double eps, int minPoints,
+                                                                  const QString& classification)
 {
     pdal::StageFactory factory;
     pdal::Options options;
@@ -347,8 +371,10 @@ vtkSmartPointer<vtkPolyData> createSurfaceVegetationPointsFromLAZ(const QString&
                                       SettingsDefaults::Vegetation::minIntensity()).toInt();
     int maxIntensity = settings.value(SettingsDefaults::Keys::VegetationMaxIntensity,
                                       SettingsDefaults::Vegetation::maxIntensity()).toInt();
-    QString classStr = settings.value(SettingsDefaults::Keys::VegetationClassification,
-                                      SettingsDefaults::Vegetation::classification()).toString();
+    const QString classStr = !classification.isEmpty()
+        ? classification
+        : settings.value(SettingsDefaults::Keys::VegetationClassification,
+                         SettingsDefaults::Vegetation::classification()).toString();
     QSet<int> allowedClasses;
     for (const QString& c : classStr.split(',', Qt::SkipEmptyParts)) {
         bool ok = false;
@@ -465,7 +491,9 @@ vtkSmartPointer<vtkPolyData> createSurfaceVegetationPointsFromLAZ(const QString&
     auto normals = vtkSmartPointer<vtkPolyDataNormals>::New();
     normals->SetInputData(appendFilter->GetOutput());
     normals->Update();
-    return normals->GetOutput();
+    vtkSmartPointer<vtkPolyData> vegetation = normals->GetOutput();
+    setLayerType(vegetation, LayerType::Vegetation);
+    return vegetation;
 }
 
 QString findGMLFileForCell(const QString& cell, const QString& glmFolder) {

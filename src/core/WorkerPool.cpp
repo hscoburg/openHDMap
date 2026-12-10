@@ -162,11 +162,12 @@ void BuildingsJob::executeJob()
 
 // VegetationJob Implementation
 VegetationJob::VegetationJob(const QString& cellName, const QString& lazPath,
-                             double eps, int minPoints)
+                             double eps, int minPoints, const QString& classification)
     : WorkerJob(JobType::Vegetation, cellName),
       m_lazPath(lazPath),
       m_eps(eps),
-      m_minPoints(minPoints)
+      m_minPoints(minPoints),
+      m_classification(classification)
 {
 }
 
@@ -195,9 +196,9 @@ void VegetationJob::executeJob()
 
     vtkSmartPointer<vtkPolyData> mesh;
     if (useDbscan) {
-        mesh = createSurfaceVegetationPointsFromLAZ(m_lazPath, eps, minPoints);
+        mesh = createSurfaceVegetationPointsFromLAZ(m_lazPath, eps, minPoints, m_classification);
     } else {
-        mesh = createVegetationPointsFromLAZ(m_lazPath);
+        mesh = createVegetationPointsFromLAZ(m_lazPath, m_classification);
     }
     
     if (mesh && mesh->GetNumberOfPoints() > 0) {
@@ -344,11 +345,11 @@ void WorkerPool::addBuildingsJob(const QString& cellName, const QString& gmlPath
 }
 
 void WorkerPool::addVegetationJob(const QString& cellName, const QString& lazPath,
-                                  double eps, int minPoints)
+                                  double eps, int minPoints, const QString& classification)
 {
     if (m_stopping) return;
     
-    auto* job = new VegetationJob(cellName, lazPath, eps, minPoints);
+    auto* job = new VegetationJob(cellName, lazPath, eps, minPoints, classification);
     connect(job, &WorkerJob::jobStarted, this, &WorkerPool::onJobStarted, Qt::QueuedConnection);
     connect(job, &WorkerJob::jobCompleted, this, &WorkerPool::onJobCompleted, Qt::QueuedConnection);
     connect(job, &WorkerJob::jobFailed, this, &WorkerPool::onJobFailed, Qt::QueuedConnection);

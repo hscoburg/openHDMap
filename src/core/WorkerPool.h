@@ -124,7 +124,8 @@ class VegetationJob : public WorkerJob
 public:
     VegetationJob(const QString& cellName, const QString& lazPath,
                   double eps = std::numeric_limits<double>::quiet_NaN(),
-                  int minPoints = -1);
+                  int minPoints = -1,
+                  const QString& classification = QString());
 
 protected:
     void executeJob() override;
@@ -133,6 +134,7 @@ private:
     QString m_lazPath;
     double m_eps;
     int m_minPoints;
+    QString m_classification;
 };
 
 // Export-Job
@@ -180,7 +182,8 @@ public:
     void addBuildingsJob(const QString& cellName, const QString& gmlPath);
     void addVegetationJob(const QString& cellName, const QString& lazPath,
                           double eps = std::numeric_limits<double>::quiet_NaN(),
-                          int minPoints = -1);
+                          int minPoints = -1,
+                          const QString& classification = QString());
     void addExportJob(const QString& exportName, IExportPlugin* plugin,
                       const QList<vtkSmartPointer<vtkPolyData>>& meshes, const QString& cellName,
                       const QVariantMap& options = {});

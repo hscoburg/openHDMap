@@ -54,6 +54,8 @@ Required responsibilities:
 - optionally expose a settings widget through `settingsWidget()`
 - download raw data into the current working directory through `downloadData()`
 - support cancellation through `cancelDownloads()`
+- optionally name the LAZ classes that hold vegetation through `vegetationClassification()`; the classes differ between federal states (Bayern `20`, NRW `1,20`). An empty value means the global setting `vegetation/classification` applies.
+- store the raw data per 1 km cell as `MapData_raw/gtiff/<x>_<y>.tif`, `MapData_raw/laz/<x>_<y>.laz` and `MapData_raw/glm/<x>_<y>.gml`; buildings may instead be stored per 2 km tile under the even coordinates (`glm/<x even>_<y even>.gml`, as for Bayern)
 
 The interface also defines two signals used by the application workflow:
 
@@ -172,7 +174,14 @@ The export plugin therefore owns format-specific UI and file-writing behavior, w
 
 Download plugins:
 
-- `OpenDataBayernDownloadPlugin`
+- `OpenDataBayernDownloadPlugin`: DGM1, LAZ and LoD2 from Open Data Bayern
+- `OpenDataNRWDownloadPlugin`: DGM1, LAZ and LoD2 from OpenGeodata.NRW (1 km tiles; DGM1 file names are resolved from the portal index)
+- `OpenDataBWDownloadPlugin`: DGM1 and LoD2 from the LGL Open GeoData portal Baden-Württemberg (2 km ZIP archives, DGM1 XYZ converted to GeoTIFF); no point clouds, so no vegetation
+- `OpenDataNIDownloadPlugin`: DGM1 and LoD2 from OpenGeoData Niedersachsen (DGM1 located through the LGLN STAC API); no point clouds, so no vegetation
+- `OpenDataSHDownloadPlugin`: DGM1 (XYZ converted to GeoTIFF) and LoD2 from the Schleswig-Holstein download portal; the server does not send its intermediate certificate, so the plugin adds the public D-TRUST intermediate to the CA list (verification still ends at a system root); no point clouds, so no vegetation
+- `OpenDataSTDownloadPlugin`: DGM1 and LoD2 from the LVermGeo Sachsen-Anhalt geodata portal. DGM1 is requested per 1 km cell from the WCS (the grid lies on whole metres, so the cell is returned without resampling); the GeoTIFF part of the multipart answer is stored with EPSG:25832 and NoData 0 (the service returns 0 outside the state). LoD2 comes as 2 km CityGML tiles through the portal's map downloader (tile id from the download page, then a prepared ZIP). No statewide point clouds, so no vegetation
+
+`TileFileDownloader` is a shared helper for plugins that download a list of tile files; `convertXyzToGeoTiff()` converts XYZ rasters (pixel centres) to GeoTIFF with EPSG:25832; `convertRasterToGeoTiff()` does the same for other GDAL raster formats and can set a NoData value. The terrain mesh skips NoData pixels.
 
 Export plugins:
 

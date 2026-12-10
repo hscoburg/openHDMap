@@ -184,12 +184,22 @@ A more detailed overview is available in `PLUGIN_ARCHITECTURE.md`.
 Current in-tree plugins include:
 
 - `OpenDataBayernDownloadPlugin`
+- `OpenDataNRWDownloadPlugin`
+- `OpenDataBWDownloadPlugin` (terrain and buildings only)
+- `OpenDataNIDownloadPlugin` (terrain and buildings only)
+- `OpenDataSHDownloadPlugin` (terrain and buildings only)
+- `OpenDataSTDownloadPlugin` (terrain and buildings only)
 - `MeshExportPlugin`
 - `PointCloudExportPlugin`
 
 ## Data Sources and Embedded Components
 
 - Open Data Bayern: regional geodata download source
+- OpenGeodata.NRW (Geobasis NRW): DGM1, 3D-Messdaten and LoD2
+- LGL Open GeoData Baden-Württemberg: DGM1 and LoD2
+- OpenGeoData Niedersachsen (LGLN): DGM1 and LoD2
+- LVermGeo Schleswig-Holstein download portal: DGM1 and LoD2
+- LVermGeo Sachsen-Anhalt geodata portal: DGM1 (WCS) and LoD2
 - OpenStreetMap: base map and georeferencing context
 - Leaflet.js: embedded map visualization in the GUI
 

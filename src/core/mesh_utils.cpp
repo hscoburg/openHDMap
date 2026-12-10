@@ -155,6 +155,7 @@ vtkSmartPointer<vtkPolyData> meshFromSurface(const std::vector<Eigen::Vector3d>&
     if (simplifiedContour.size() < 3) return nullptr;
 
     auto outputPoints = vtkSmartPointer<vtkPoints>::New();
+    outputPoints->SetDataTypeToDouble(); // UTM-Koordinaten: float32 hätte nur 0,5 m Auflösung
     auto projectedPoints = vtkSmartPointer<vtkPoints>::New();
     for (const auto& vertex : simplifiedContour) {
         const double u = vertex.uv.x();
@@ -189,6 +190,7 @@ vtkSmartPointer<vtkPolyData> findSurfacePoints(const std::vector<Eigen::Vector3d
     double delaunayTolerance = settings.value("vegetation/delaunay_tolerance", 0.001).toDouble();
     double delaunayOffset = settings.value("vegetation/delaunay_offset", 0.0).toDouble();
     vtkSmartPointer<vtkPoints> points = vtkSmartPointer<vtkPoints>::New();
+    points->SetDataTypeToDouble(); // UTM-Koordinaten: float32 hätte nur 0,5 m Auflösung
     for (const auto& p : clusterPoints)
         points->InsertNextPoint(p.x(), p.y(), p.z());
     vtkSmartPointer<vtkPolyData> polyData = vtkSmartPointer<vtkPolyData>::New();
@@ -217,6 +219,7 @@ vtkSmartPointer<vtkPolyData> findSurfacePoints(const std::vector<Eigen::Vector3d
     delaunay->SetAlpha(delaunayAlpha);
     delaunay->SetTolerance(delaunayTolerance);
     delaunay->SetOffset(delaunayOffset);
+    delaunay->SetOutputPointsPrecision(vtkAlgorithm::DOUBLE_PRECISION);
     delaunay->Update();
     vtkSmartPointer<vtkDataSetSurfaceFilter> surfaceFilter = vtkSmartPointer<vtkDataSetSurfaceFilter>::New();
     surfaceFilter->SetInputConnection(delaunay->GetOutputPort());

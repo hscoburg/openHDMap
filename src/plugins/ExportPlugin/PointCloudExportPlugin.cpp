@@ -28,6 +28,7 @@
 #include <cstdint>
 
 #include "utils/SettingsDefaults.h"
+#include "core/layer_type.h"
 
 Q_PLUGIN_METADATA(IID "openHDMap.ExportPlugin" FILE "PointCloudExportPlugin.json")
 Q_INTERFACES(IExportPlugin)
@@ -291,14 +292,12 @@ bool PointCloudExportPlugin::exportData(const QList<vtkSmartPointer<vtkPolyData>
         return false;
     };
 
-    // Layer-Typen: 1=Oberfläche, 2=Gebäude, 3=Vegetation (sonst 0)
+    // Klassen aus der Ebene des Meshes: 1=Oberfläche, 2=Gebäude, 3=Vegetation (sonst 0).
+    // Die Position in der Liste ist nicht verlässlich (fehlende oder abgewählte Ebenen, andere Ladereihenfolge).
     std::vector<int> classIds;
     classIds.reserve(layers.size());
     for (int i = 0; i < layers.size(); ++i) {
-        if (i == 0) classIds.push_back(1);      // Oberfläche / Terrain
-        else if (i == 1) classIds.push_back(2); // Gebäude
-        else if (i == 2) classIds.push_back(3); // Vegetation
-        else classIds.push_back(0);             // Unbekannt / Sonstiges
+        classIds.push_back(static_cast<int>(layerTypeForExport(layers[i], i)));
     }
 
     struct LayerTask {
@@ -906,7 +905,8 @@ bool PointCloudExportPlugin::exportData(const QList<vtkSmartPointer<vtkPolyData>
         QTextStream out(&file);
         out << "ply\nformat ascii 1.0\n";
         out << "element vertex " << validVertexCount << "\n";
-        out << "property float x\nproperty float y\nproperty float z\n";
+        // double: float32 hätte bei UTM-Koordinaten nur 0,5 m Auflösung.
+        out << "property double x\nproperty double y\nproperty double z\n";
         out << "property float nx\nproperty float ny\nproperty float nz\n";
         out << "property uchar semantic_class_id\n";
         out << "end_header\n";
